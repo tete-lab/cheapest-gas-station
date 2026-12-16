@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>최저가 주유소 찾기 컨셉</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#0e1622; --panel:#16212f; --panel2:#1b2939; --ink:#eef4fa; --sub:#9db2c6;
+  --line:#2a3b4f; --accent:#22c08a; --accent-ink:#06231a; --amber:#ffb224; --red:#ff7a6b;
+  --code:#0a111b;
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#e8eef4; --panel:#ffffff; --panel2:#f2f6fa; --ink:#13202f; --sub:#5a7186;
+    --line:#d5e0ea; --code:#13202f; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button{font:inherit;cursor:pointer;min-height:36px}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 56px}
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.topbar h1{font-size:21px;margin:0;letter-spacing:-.02em}
+.topbar p{margin:3px 0 0;color:var(--sub);font-size:13px}
+.tabs{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.tabs button{border:0;background:transparent;color:var(--sub);padding:8px 18px;border-radius:999px;font-weight:700;font-size:14px}
+.tabs button.on{background:var(--accent);color:var(--accent-ink)}
+.layout{display:grid;grid-template-columns:400px 1fr;gap:26px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+body[data-tab="concept"] .design{display:none}
+body[data-tab="design"] .concept{display:none}
+@media(min-width:901px){
+  body[data-tab="concept"] .design{display:block}
+  body[data-tab="design"] .concept{display:block}
+  .tabs{display:none}
+}
+/* scenario picker */
+.scenarios{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.scenarios span{font-size:12px;color:var(--sub);align-self:center;font-weight:700}
+.scenarios button{border:1px solid var(--line);background:var(--panel);color:var(--sub);
+  border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700}
+.scenarios button.on{border-color:var(--accent);color:var(--accent)}
+.hint{font-size:12.5px;color:var(--sub);line-height:1.55;margin:12px 2px 0}
+.hint b{color:var(--ink)}
+/* phone */
+.phone{width:min(390px,100%);margin:0 auto;background:#0b0f14;border-radius:44px;padding:11px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 0 0 2px #2c3540}
+.screen{background:#f4f7f9;color:#14202c;border-radius:34px;overflow:hidden;height:720px;max-height:82vh;
+  display:flex;flex-direction:column;position:relative}
+.notch{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:104px;height:24px;background:#0b0f14;border-radius:14px;z-index:5}
+.appbar{padding:44px 18px 10px;display:flex;align-items:center;gap:10px;background:#f4f7f9;z-index:2}
+.appbar .back{border:0;background:#fff;width:36px;height:36px;border-radius:12px;font-size:17px;box-shadow:0 1px 4px rgba(20,40,60,.08)}
+.appbar .ttl{font-weight:800;font-size:16px;letter-spacing:-.02em}
+.appbar .loc{margin-left:auto;font-size:12px;color:#5a7186;font-weight:700;background:#fff;padding:7px 10px;border-radius:999px}
+.body{flex:1;overflow-y:auto;padding:6px 18px 22px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.step{font-size:12px;font-weight:800;color:#0d9b6e;letter-spacing:.04em;margin:8px 0 6px}
+h2.q{font-size:24px;line-height:1.32;margin:0 0 8px;letter-spacing:-.03em}
+.lead{color:#5a7186;font-size:14px;line-height:1.6;margin:0 0 18px}
+/* entry */
+.banner{border:0;width:100%;text-align:left;border-radius:22px;padding:20px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#0b3b2e,#0d9b6e 62%,#22c08a)}
+.banner .tag{display:inline-block;background:rgba(255,255,255,.2);font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;margin-bottom:10px}
+.banner h3{margin:0 0 6px;font-size:21px;line-height:1.35;letter-spacing:-.02em}
+.banner p{margin:0;font-size:13px;opacity:.88;line-height:1.55}
+.banner .go{margin-top:14px;display:inline-block;background:#fff;color:#0b3b2e;font-weight:800;font-size:13.5px;padding:10px 16px;border-radius:999px}
+.banner .fuel-ico{position:absolute;right:-8px;bottom:-16px;font-size:104px;opacity:.16;line-height:1}
+.menu{margin-top:16px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 1px 5px rgba(20,40,60,.05)}
+.menu button{display:flex;width:100%;align-items:center;gap:12px;border:0;background:#fff;padding:16px;text-align:left;font-size:15px;font-weight:600;color:#14202c}
+.menu button+button{border-top:1px solid #edf2f6}
+.menu .mi{width:38px;height:38px;border-radius:12px;background:#eef6f2;display:grid;place-items:center;font-size:18px;flex:none}
+.menu small{display:block;color:#8496a8;font-weight:500;font-size:12px;margin-top:2px}
+.menu .chev{margin-left:auto;color:#b7c5d2}
+.entry-note{font-size:12px;color:#8496a8;text-align:center;margin:16px 8px 0;line-height:1.6}
+/* fuel select */
+.fuel{display:flex;width:100%;align-items:center;gap:14px;border:2px solid transparent;background:#fff;border-radius:20px;
+  padding:18px;margin-bottom:12px;text-align:left;box-shadow:0 1px 5px rgba(20,40,60,.05);color:#14202c}
+.fuel:active{border-color:#22c08a}
+.fuel .fi{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;flex:none}
+.fuel b{font-size:17px;display:block}
+.fuel small{color:#8496a8;font-size:12.5px}
+.fuel .chev{margin-left:auto;color:#b7c5d2;font-size:18px}
+/* searching */
+.searching{text-align:center;padding-top:56px}
+.radar{width:190px;height:190px;margin:0 auto 26px;border-radius:50%;position:relative;
+  background:radial-gradient(circle,#dff5ec 0 32%,#c9eedd 32% 33%,#e7f7f0 33% 62%,#c9eedd 62% 63%,#f0faf5 63% 100%)}
+.radar::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(13,155,110,.45),transparent 70deg);animation:sweep 1.6s linear infinite}
+.radar .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-90%);font-size:34px;z-index:2}
+.radar .dot{position:absolute;width:11px;height:11px;border-radius:50%;background:#ffb224;border:2px solid #fff;z-index:2;animation:blink 1.2s ease-in-out infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+@keyframes blink{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.radar::before,.radar .dot{animation:none}}
+.searching h2{font-size:21px;line-height:1.4;margin:0 0 8px;letter-spacing:-.02em}
+.searching p{color:#5a7186;font-size:14px;line-height:1.6;margin:0}
+.radius-chip{display:inline-block;margin-top:16px;background:#fff;border:1px solid #dfe9f0;color:#0d7a58;
+  font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px}
+/* results */
+.sortbar{display:flex;background:#e6edf2;border-radius:14px;padding:4px;margin-bottom:14px}
+.sortbar button{flex:1;border:0;background:transparent;padding:10px;border-radius:11px;font-weight:800;font-size:14px;color:#5a7186}
+.sortbar button.on{background:#fff;color:#14202c;box-shadow:0 1px 4px rgba(20,40,60,.12)}
+.station{background:#fff;border-radius:20px;padding:16px;margin-bottom:11px;box-shadow:0 1px 5px rgba(20,40,60,.05);position:relative}
+.station.best{border:2px solid #22c08a}
+.badge{display:inline-block;font-size:11.5px;font-weight:800;padding:5px 10px;border-radius:999px;margin-bottom:9px}
+.badge.near{background:#e2f6ec;color:#0b7a58}
+.badge.cheap{background:#fff1d6;color:#9a6200}
+.badge.sample{background:#eef1f4;color:#8496a8}
+.station .row{display:flex;align-items:flex-start;gap:10px}
+.station h3{margin:0;font-size:16px;letter-spacing:-.02em;line-height:1.35}
+.station .addr{color:#8496a8;font-size:12.5px;margin-top:3px;line-height:1.5}
+.station .price{margin-left:auto;text-align:right;flex:none}
+.station .price b{font-size:20px;letter-spacing:-.02em}
+.station .price small{display:block;color:#8496a8;font-size:11px;margin-top:2px}
+.station .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.station .meta span{font-size:12px;font-weight:700;background:#f0f4f7;color:#486175;padding:5px 9px;border-radius:999px}
+.station .meta span.dist{background:#e8f1fb;color:#1c5fa8}
+.src-note{font-size:11.5px;color:#93a7b9;line-height:1.6;margin:4px 2px 14px}
+.alert-card{background:#10251d;color:#eafff5;border-radius:20px;padding:17px;display:flex;gap:13px;align-items:center;margin-top:4px}
+.alert-card b{font-size:15px;display:block;line-height:1.4}
+.alert-card p{margin:4px 0 0;font-size:12.5px;color:#a9cfc0;line-height:1.55}
+.switch{margin-left:auto;flex:none;width:54px;height:32px;border-radius:999px;border:0;background:#33544a;position:relative;transition:background .2s}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.switch[aria-checked="true"]{background:#22c08a}
+.switch[aria-checked="true"]::after{left:26px}
+.toast{position:absolute;left:18px;right:18px;bottom:20px;background:#14202c;color:#fff;border-radius:14px;
+  padding:13px 16px;font-size:13.5px;font-weight:600;text-align:center;opacity:0;transform:translateY(8px);
+  transition:.25s;pointer-events:none;z-index:6}
+.toast.show{opacity:1;transform:none}
+/* empty */
+.empty{text-align:center;padding-top:44px}
+.empty .big{font-size:56px;margin-bottom:14px}
+.empty h2{font-size:21px;line-height:1.42;margin:0 0 9px;letter-spacing:-.02em}
+.empty p{color:#5a7186;font-size:14px;line-height:1.65;margin:0 0 20px}
+.empty .alert-card{text-align:left}
+/* EV map */
+.mapbox{border-radius:20px;overflow:hidden;background:#e9f0e6;position:relative;height:250px;margin-bottom:13px;border:1px solid #d8e4d2}
+.mapbox svg{width:100%;height:100%;display:block}
+.map-tag{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.92);font-size:11px;font-weight:800;color:#486175;padding:5px 9px;border-radius:999px}
+.map-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
+.map-btns a{text-decoration:none;text-align:center;font-weight:800;font-size:13px;padding:13px 4px;border-radius:14px;color:#fff}
+.map-btns .naver{background:#03c75a}.map-btns .tmap{background:#3b4bff}.map-btns .kakao{background:#fee500;color:#3a1d1d}
+.map-btns small{display:block;font-weight:600;font-size:10.5px;opacity:.85;margin-top:2px}
+.again{width:100%;border:0;background:#14202c;color:#fff;font-weight:800;font-size:15px;padding:15px;border-radius:16px;margin-top:14px}
+.again.ghost{background:#fff;color:#14202c;border:1px solid #dfe9f0}
+/* design panel */
+.design h2{font-size:19px;margin:2px 0 6px;letter-spacing:-.02em}
+.design .sub{color:var(--sub);font-size:13.5px;line-height:1.65;margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15.5px;letter-spacing:-.01em}
+.card p,.card li{font-size:13.5px;line-height:1.7;color:var(--sub)}
+.card p{margin:0 0 8px}.card p:last-child{margin-bottom:0}
+.card ul{margin:0;padding-left:18px}
+.card b,.card strong{color:var(--ink)}
+.card a{color:var(--accent);font-weight:700;text-decoration:none}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
+pre{background:var(--code);color:#cfe6da;border-radius:12px;padding:14px;overflow-x:auto;font-size:12px;line-height:1.65;margin:10px 0 0}
+pre code{background:none;border:0;color:inherit;padding:0}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+.tbl th{color:var(--ink);white-space:nowrap}
+.tbl td{color:var(--sub)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;font-weight:700}
+.flow span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--ink)}
+.flow i{color:var(--accent);font-style:normal}
+.bars{margin-top:6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 86px;gap:10px;align-items:center;font-size:12.5px;margin-bottom:9px}
+.bar-row .lab{color:var(--sub);line-height:1.4}
+.bar-track{height:14px;background:var(--panel2);border-radius:7px;overflow:hidden}
+.bar-fill{height:100%;border-radius:7px;background:var(--accent)}
+.bar-fill.warn{background:var(--amber)}.bar-fill.bad{background:var(--red)}
+.bar-row .val{font-weight:800;text-align:right;color:var(--ink)}
+@media(max-width:560px){.bar-row{grid-template-columns:104px 1fr 74px}}
+.warnbox{border:1px solid var(--amber);border-radius:14px;padding:13px 15px;font-size:13px;line-height:1.65;color:var(--sub);margin-top:12px}
+.warnbox b{color:var(--ink)}
+</style>
+</head>
+<body data-tab="concept">
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>최저가 주유소 찾기 — 컨셉 화면</h1>
+      <p>기준 위치: 서울시 강남구 역삼역 · 공공데이터포털 한국석유공사 반경 내 주유소 API 기본안</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button id="tabConcept" class="on" onclick="setTab('concept')">컨셉 화면</button>
+      <button id="tabDesign" onclick="setTab('design')">개발 설계</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- ===== concept ===== -->
+    <section class="concept">
+      <div class="scenarios">
+        <span>시나리오</span>
+        <button data-sc="normal" class="on" onclick="setScenario('normal')">① 역삼역 실제</button>
+        <button data-sc="expand" onclick="setScenario('expand')">② 인근 없음 → 확장</button>
+        <button data-sc="none" onclick="setScenario('none')">③ 그래도 없음</button>
+      </div>
+
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <div class="appbar">
+            <button class="back" id="backBtn" onclick="goBack()" aria-label="뒤로" style="display:none">‹</button>
+            <span id="backSpacer" style="width:36px;height:36px;flex:none"></span>
+            <div class="ttl" id="appTitle">내 차 관리</div>
+            <div class="loc">📍 역삼역</div>
+          </div>
+          <div class="body" id="appBody"></div>
+          <div class="toast" id="toast"></div>
+        </div>
+      </div>
+      <p class="hint"><b>눌러보는 법:</b> 배너나 마이페이지 메뉴에서 진입 → 유종 선택 → 탐색 → 거리순/가격순 토글.
+        시나리오 ②·③은 반경 5km에 결과가 없을 때의 확장 탐색(5~50km)과 이동 중 알림 제안을 보여주네.
+        가격은 오피넷 공시 확인분(2026-12-12~16)이고, 확인 못 한 항목은 <b>예시 데이터</b>로 표시했네.</p>
+    </section>
+
+    <!-- ===== design ===== -->
+    <section class="design">
+      <h2>개발 설계 — 기본안</h2>
+      <p class="sub">데이터 비용은 0원, 병목은 호출 제한이네. 그래서 설계의 핵심은 “사용자마다 API를 부르지 않고, 서버 격자 캐시로 공유한다”는 한 줄이네.</p>
+
+      <div class="card">
+        <h3>사용자 플로우</h3>
+        <div class="flow">
+          <span>배너 / 마이페이지 진입</span><i>→</i><span>유종 선택</span><i>→</i>
+          <span>반경 5km 탐색</span><i>→</i><span>거리순·가격순 결과</span><i>→</i>
+          <span>매주 알림 ON/OFF</span>
+        </div>
+        <ul style="margin-top:12px">
+          <li>결과 없음 → <b>5~50km 확장 탐색</b> 자동 전환, 그래도 없으면 <b>이동 중 발견 알림</b> 제안</li>
+          <li>전기차 → 충전소 탐색 → 가장 가까운 곳 → 지도(내 위치/충전소) → 네이버·T맵·카카오맵 열기</li>
+          <li>배지 규칙: 거리 1위 <b>“여기가 제일 가까워요!”</b>, 가격 1위가 거리 1위와 다르면 <b>“가깝진 않지만 제일 저렴해요!”</b></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>주유소 API — 한국석유공사 반경 내 주유소 (오피넷)</h3>
+        <p><a href="https://www.data.go.kr/data/15150464/openapi.do" target="_blank" rel="noopener">공공데이터포털 한국석유공사_반경 내 주유소 오픈 API</a> · <b>무료</b> · 중심 좌표 기준 반경 <b>최대 5km</b> · 유종 선택 · <b>가격순/거리순</b> 정렬 지원</p>
+        <pre><code>GET https://www.opinet.co.kr/api/aroundAll.do
+  ?certkey={인증키}&amp;out=json
+  &amp;x={KATEC X}&amp;y={KATEC Y}      ← 위경도 아님, 변환 필요
+  &amp;radius=5000                  ← 최대 5000 (m)
+  &amp;prodcd=B027                  ← B027 휘발유 / D047 경유
+  &amp;sort=1                       ← 1 가격순 / 2 거리순
+
+응답: UNI_ID, POLL_DIV_CD(상표), OS_NM(상호),
+      PRICE(판매가격), DISTANCE(m), GIS_X/Y_COOR(KATEC)</code></pre>
+        <div class="warnbox"><b>확장 탐색의 한계:</b> 반경 API는 5km가 상한이라 5~50km 탐색을 이 API 하나로 못 하네.
+          지역 최저가 API(시군구 단위)나 자체 캐시 DB(격자별 수집분)를 병행해 거리 계산 후 정렬하는 구조가 필요하네.</div>
+      </div>
+
+      <div class="card">
+        <h3>호출 제한 — 자료가 갈리니 보수적으로</h3>
+        <table class="tbl">
+          <tr><th>자료</th><th>무료(일반) 제한</th><th>비고</th></tr>
+          <tr><td>일부 안내</td><td>1,500회/일</td><td>프리미엄과 혼동 가능성</td></tr>
+          <tr><td>다른 안내</td><td>일반 300회/일 · 프리미엄 1,500회/일</td><td>프리미엄은 지역 전체 피드 + 서버 IP 등록, 공개 정가표 없음</td></tr>
+        </table>
+        <p style="margin-top:10px">키 발급 시점에 오피넷 공식 안내로 확정하고, 설계는 <b>300회/일 기준으로도 버티게</b> 잡는 게 안전하네.
+          프리미엄 견적은 클릭률 지표가 나온 뒤에 받는 순서가 좋겠네.</p>
+      </div>
+
+      <div class="card">
+        <h3>호출량 계산 — DAU 4~5만 기준</h3>
+        <div class="bars">
+          <div class="bar-row"><div class="lab">조회율 5% 직접 호출</div><div class="bar-track"><div class="bar-fill bad" style="width:100%"></div></div><div class="val">2,250회/일</div></div>
+          <div class="bar-row"><div class="lab">인기 격자 100개 · 2시간 TTL</div><div class="bar-track"><div class="bar-fill warn" style="width:53%"></div></div><div class="val">약 1,200회/일</div></div>
+          <div class="bar-row"><div class="lab">무료 제한 (자료 갈림)</div><div class="bar-track"><div class="bar-fill" style="width:13%"></div></div><div class="val">300~1,500회</div></div>
+        </div>
+        <ul>
+          <li>DAU 45,000 × 조회율 5% = <b>하루 2,250회</b> → 직접 호출은 어느 제한으로도 불가</li>
+          <li>격자 캐싱: 같은 격자·같은 유종은 1회 호출 공유. 인기 격자 100개 × 유종 2종 × 하루 6회(2시간 간격, 주간) = <b>약 1,200회/일</b> → 1,500회 제한 안, 300회면 프리미엄 검토</li>
+          <li>나머지 격자는 조회 시점 lazy 갱신 + <b>“○시간 전 가격”</b> stale 표시. 기준 시각 없는 가격은 신뢰를 깨네</li>
+          <li>클라이언트는 오피넷을 직접 부르지 않고 서버 캐시 API만 호출. 좌표 변환(위경도→KATEC)도 서버에서</li>
+          <li>매주 알림·가격 변동 알림은 찜한 주유소/격자만 배치 비교 (전 사용자 실시간 감시는 불가)</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>전기차 — 한국환경공단 충전소 정보</h3>
+        <p><a href="https://www.data.go.kr/data/15013115/standard.do" target="_blank" rel="noopener">한국환경공단_전기자동차 충전소 정보</a> · <b>무료</b> · 위치·충전기 타입·상태정보 실시간 · 개발계정 트래픽 <b>1,000회</b>, 운영계정은 활용사례 등록 시 증설 신청 가능</p>
+        <ul>
+          <li>충전소도 격자 캐싱 공유, 상태정보만 짧은 TTL</li>
+          <li>지도 열기는 딥링크: 네이버지도 / T맵 / 카카오맵 (목적지 좌표·이름 전달)</li>
+          <li>이용제한(입주민·관계자 전용) 충전소는 기본 제외하거나 표시를 구분해야 하네</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>키 발급 전 확인할 것</h3>
+        <ul>
+          <li>일반 API 일일 제한이 300회인지 1,500회인지, 프리미엄 가격과 중소기업 무상 지원 해당 여부</li>
+          <li>상업적 이용·광고 연계 조건, 출처 표기 의무 (오피넷 출처 표기)</li>
+          <li>가격 갱신 주기와 stale 허용 범위, 알림 push 피로 KPI(차단율)와 함께 측정</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+var scenario='normal', fuel=null, sortMode='dist', navStack=[], timers=[];
+var weeklyOn=false, movingOn=false;
+
+/* 역삼역 인근 실제 주유소 — 가격: 오피넷 공시 확인분(2026-12-12~16), 거리: 역삼역 기준 대략값 */
+var STATIONS=[
+ {name:'지에스칼텍스 에너지플러스허브 GS타워', brand:'GS칼텍스', addr:'강남구 논현로 516 (역삼동)', dist:347,  gas:1818, diesel:1812, date:'12/14 공시', tags:['셀프']},
+ {name:'극동유화 개나리주유소', brand:'S-OIL', addr:'강남구 언주로 423 (역삼동)', dist:620, gas:1859, diesel:1859, date:'12/16 공시', tags:['셀프','24시간','세차']},
+ {name:'SK서광주유소', brand:'SK에너지', addr:'강남구 역삼로 142', dist:1150, gas:1850, diesel:1840, date:'12/16 공시', tags:['셀프','24시간','세차']},
+ {name:'명품주유소', brand:'S-OIL', addr:'강남구 도곡로 249 (역삼동)', dist:980, gas:2288, diesel:2197, date:'12/14 공시', tags:['셀프','24시간']},
+ {name:'역삼주유소', brand:'GS칼텍스', addr:'강남구 역삼로 205 (역삼동)', dist:760, gas:1920, diesel:1905, date:'예시 데이터', tags:['세차'], sample:true}
+];
+/* 확장 탐색(5~50km) 예시 데이터 — 배지 시연용 */
+var EXPANDED=[
+ {name:'예시 알뜰주유소 A', brand:'자영알뜰', addr:'반경 12.4km · 예시 데이터', dist:12400, gas:1698, diesel:1685, date:'예시 데이터', tags:['셀프'], sample:true},
+ {name:'예시 주유소 B', brand:'GS칼텍스', addr:'반경 6.8km · 예시 데이터', dist:6800, gas:1785, diesel:1770, date:'예시 데이터', tags:['24시간'], sample:true},
+ {name:'예시 주유소 C', brand:'SK에너지', addr:'반경 21.0km · 예시 데이터', dist:21000, gas:1720, diesel:1705, date:'예시 데이터', tags:['셀프','세차'], sample:true}
+];
+var EVS=[
+ {name:'강남파이낸스센터(GFC) 지하3층', dist:65,  type:'급속 100kW · 완속 7kW', price:'회원 340원/kWh~', avail:'충전기 10기'},
+ {name:'GS타워 충전소', dist:178, type:'초급속 200kW · 완속 7kW', price:'회원 345원/kWh~', avail:'충전기 7기'},
+ {name:'GS타워주유소 충전소', dist:251, type:'급속 100kW', price:'회원 347원/kWh', avail:'충전기 1기'}
+];
+var FUEL_LABEL={gas:'휘발유',diesel:'경유',ev:'전기차'};
+
+function $(id){return document.getElementById(id)}
+function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function fmtDist(m){return m<1000? m+'m' : (m/1000).toFixed(1)+'km'}
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');later(function(){t.classList.remove('show')},2200)}
+
+function setTab(t){
+  document.body.dataset.tab=t;
+  $('tabConcept').classList.toggle('on',t==='concept');
+  $('tabDesign').classList.toggle('on',t==='design');
+}
+function setScenario(sc){
+  scenario=sc;
+  document.querySelectorAll('.scenarios button').forEach(function(b){b.classList.toggle('on',b.dataset.sc===sc)});
+  navStack=[]; showEntry();
+}
+function render(title,html,back){
+  clearTimers();
+  $('appTitle').textContent=title;
+  $('backBtn').style.display=back?'block':'none';
+  $('backSpacer').style.display=back?'none':'block';
+  var b=$('appBody'); b.innerHTML=html; b.scrollTop=0;
+}
+function goBack(){
+  var prev=navStack.pop();
+  if(prev) prev(); else showEntry();
+}
+function push(fn){navStack.push(fn)}
+
+/* 0. 진입 */
+function showEntry(){
+  render('내 차 관리',
+   '<button class="banner" onclick="enterFlow()">'
+  +'<span class="tag">주유 · 충전</span>'
+  +'<h3>역삼역 근처,<br>제일 싼 주유소 찾아드릴까요?</h3>'
+  +'<p>반경 5km 안 주유소를 가격순·거리순으로 비교해요.</p>'
+  +'<span class="go">최저가 주유소 찾기 →</span><span class="fuel-ico">⛽</span></button>'
+  +'<div class="menu">'
+  +'<button onclick="enterFlow()"><span class="mi">⛽</span><span>최저가 주유소 찾기<small>마이페이지 · 내 차 메뉴에서도 진입</small></span><span class="chev">›</span></button>'
+  +'<button onclick="toast(\'컨셉 화면에서는 주유소 찾기만 눌러볼 수 있어요\')"><span class="mi">🔔</span><span>주유소 알림 설정<small>'+(weeklyOn?'매주 알림 ON':'매주 알림 OFF')+'</small></span><span class="chev">›</span></button>'
+  +'<button onclick="toast(\'컨셉 화면에서는 주유소 찾기만 눌러볼 수 있어요\')"><span class="mi">🚗</span><span>내 차 정보<small>유종을 저장하면 다음부터 바로 찾아요</small></span><span class="chev">›</span></button>'
+  +'</div>'
+  +'<p class="entry-note">진입 지점: 홈 배너 / 마이페이지 / 내 차 메뉴<br>기준 위치는 역삼역으로 고정된 컨셉이에요</p>',false);
+}
+function enterFlow(){ push(showEntry); showFuelSelect(); }
+
+/* 1. 유종 선택 */
+function showFuelSelect(){
+  render('최저가 주유소 찾기',
+   '<div class="step">STEP 1 · 유종 선택</div>'
+  +'<h2 class="q">찾으시는 주유소의<br>유종이 어떻게 되나요?</h2>'
+  +'<p class="lead">선택한 유종으로 역삼역 반경 5km를 먼저 찾아볼게요.</p>'
+  +fuelBtn('gas','⛽','#fff3e0','휘발유','오피넷 제품구분 B027')
+  +fuelBtn('diesel','🛢️','#e8f1fb','경유','오피넷 제품구분 D047')
+  +fuelBtn('ev','🔌','#e2f6ec','전기차','가장 가까운 충전소 찾기')
+  ,true);
+}
+function fuelBtn(f,ico,bg,name,sub){
+  return '<button class="fuel" onclick="pickFuel(\''+f+'\')"><span class="fi" style="background:'+bg+'">'+ico+'</span>'
+    +'<span><b>'+name+'</b><small>'+sub+'</small></span><span class="chev">›</span></button>';
+}
+function pickFuel(f){
+  fuel=f; sortMode='dist';
+  push(showFuelSelect);
+  if(f==='ev') showSearching('ev'); else showSearching('near');
+}
+
+/* 2. 탐색 중 */
+function showSearching(phase){
+  var title,sub,chip;
+  if(phase==='ev'){ title='전기차 충전소를<br>찾고 있어요'; sub='역삼역 근처 충전소를 확인하고 있어요.<br>잠시만 기다리세요.'; chip='반경 5km 탐색 중'; }
+  else if(phase==='expand'){ title='인근에는 주유소가 없어요'; sub='좀 더 넓은 거리를 탐색해볼게요.<br>잠시만 기다리세요.'; chip='5km → 50km 확장 탐색 중'; }
+  else { title=FUEL_LABEL[fuel]+' 주유소를<br>찾고 있어요'; sub='선택한 유종으로 가장 가까운 주유소를 찾고 있어요.<br>잠시만 기다리세요.'; chip='반경 5km 탐색 중'; }
+  render('최저가 주유소 찾기',
+   '<div class="searching"><div class="radar"><span class="pin">📍</span>'
+  +'<span class="dot" style="left:24%;top:30%"></span><span class="dot" style="right:20%;top:52%;animation-delay:.4s"></span>'
+  +'<span class="dot" style="left:34%;bottom:18%;animation-delay:.8s"></span></div>'
+  +'<h2>'+title+'</h2><p>'+sub+'</p><span class="radius-chip">'+chip+'</span></div>',true);
+  later(function(){
+    if(phase==='ev'){ showEvResult(); return; }
+    if(phase==='near' && scenario!=='normal'){ showSearching('expand'); return; }
+    if(phase==='expand' && scenario==='none'){ showNone(); return; }
+    showResults(phase==='expand');
+  },1900);
+}
+
+/* 2-1. 결과 */
+function stationCard(s,nearest,cheapest){
+  var price = fuel==='gas'? s.gas : s.diesel;
+  var badges='';
+  if(s===nearest && s===cheapest) badges+='<span class="badge near">여기가 제일 가까워요! 게다가 제일 저렴해요</span> ';
+  else if(s===nearest) badges+='<span class="badge near">여기가 제일 가까워요!</span> ';
+  else if(s===cheapest) badges+='<span class="badge cheap">가깝진 않지만 제일 저렴해요!</span> ';
+  if(s.sample) badges+='<span class="badge sample">예시 데이터</span>';
+  var best=(s===nearest||s===cheapest)?' best':'';
+  var tags='<span class="dist">📍 '+fmtDist(s.dist)+'</span><span>'+s.brand+'</span>'
+    + s.tags.map(function(t){return '<span>'+t+'</span>'}).join('');
+  return '<div class="station'+best+'">'+badges
+    +'<div class="row"><div><h3>'+s.name+'</h3><div class="addr">'+s.addr+'</div></div>'
+    +'<div class="price"><b>'+price.toLocaleString()+'원</b><small>'+FUEL_LABEL[fuel]+' · 리터당 · '+s.date+'</small></div></div>'
+    +'<div class="meta">'+tags+'</div></div>';
+}
+function showResults(expanded){
+  var list=(expanded?EXPANDED:STATIONS).slice();
+  var nearest=list.reduce(function(a,b){return a.dist<b.dist?a:b});
+  var cheapest=list.reduce(function(a,b){return (fuel==='gas'?a.gas:a.diesel)<(fuel==='gas'?b.gas:b.diesel)?a:b});
+  list.sort(function(a,b){return sortMode==='dist'? a.dist-b.dist
+    : (fuel==='gas'?a.gas:a.diesel)-(fuel==='gas'?b.gas:b.diesel)});
+  var head = expanded
+    ? '<div class="step">확장 탐색 결과 · 5~50km</div><h2 class="q">넓게 찾아보니<br>'+list.length+'곳이 있어요</h2>'
+    : '<div class="step">STEP 2 · 탐색 결과</div><h2 class="q">역삼역 반경 5km,<br>'+FUEL_LABEL[fuel]+' 주유소 '+list.length+'곳</h2>';
+  render('최저가 주유소 찾기',
+   head
+  +'<div class="sortbar"><button class="'+(sortMode==='dist'?'on':'')+'" onclick="setSort(\'dist\','+expanded+')">거리순</button>'
+  +'<button class="'+(sortMode==='price'?'on':'')+'" onclick="setSort(\'price\','+expanded+')">가격순</button></div>'
+  +list.map(function(s){return stationCard(s,nearest,cheapest)}).join('')
+  +'<p class="src-note">가격 출처: 한국석유공사 오피넷 공시(2026-12-12~16 확인분). 실제 판매가와 다를 수 있어요.'
+  +(expanded?' 확장 탐색 결과는 배지 시연용 예시 데이터예요.':' 예시 데이터로 표시된 항목은 가격을 확인하지 못했어요.')+'</p>'
+  +weeklyCard()
+  +'<button class="again ghost" onclick="restart()">유종 다시 고르기</button>',true);
+}
+function setSort(m,expanded){ sortMode=m; showResults(expanded); }
+function weeklyCard(){
+  return '<div class="alert-card"><div><b>매주 인근 주유소를 찾으면 알려드릴까요?</b>'
+    +'<p>주 1회, 역삼역 근처 최저가를 알려드려요. 언제든 끌 수 있어요.</p></div>'
+    +'<button class="switch" role="switch" aria-checked="'+weeklyOn+'" aria-label="매주 주유소 알림" onclick="toggleWeekly(this)"></button></div>';
+}
+function toggleWeekly(el){
+  weeklyOn=!weeklyOn;
+  el.setAttribute('aria-checked',weeklyOn);
+  toast(weeklyOn?'매주 주유소 알림을 켰어요 🔔':'매주 주유소 알림을 껐어요');
+}
+
+/* 2-3. 그래도 없음 */
+function showNone(){
+  render('최저가 주유소 찾기',
+   '<div class="empty"><div class="big">🗺️</div>'
+  +'<h2>근처에 주유소를<br>찾지 못했어요</h2>'
+  +'<p>반경 50km까지 넓혀봤는데도 결과가 없어요.<br>이동하시면서 인근 주유소를 발견하면 알려드릴까요?</p>'
+  +'<div class="alert-card"><div><b>이동 중 주유소 발견 알림</b>'
+  +'<p>새 위치에서 반경 5km 안에 주유소가 생기면 알려드려요.</p></div>'
+  +'<button class="switch" role="switch" aria-checked="'+movingOn+'" aria-label="이동 중 발견 알림" onclick="toggleMoving(this)"></button></div>'
+  +'<button class="again" onclick="restart()">유종 다시 고르기</button>'
+  +'<button class="again ghost" onclick="navStack=[];showEntry()">처음으로</button></div>',true);
+}
+function toggleMoving(el){
+  movingOn=!movingOn;
+  el.setAttribute('aria-checked',movingOn);
+  toast(movingOn?'이동 중 발견하면 알려드릴게요 🔔':'이동 중 알림을 껐어요');
+}
+
+/* 전기차 결과 + 지도 */
+function showEvResult(){
+  var cards=EVS.map(function(e,i){
+    return '<div class="station'+(i===0?' best':'')+'">'
+      +(i===0?'<span class="badge near">여기가 제일 가까워요!</span>':'')
+      +'<div class="row"><div><h3>'+e.name+'</h3><div class="addr">'+e.type+' · '+e.avail+'</div></div>'
+      +'<div class="price"><b>'+fmtDist(e.dist)+'</b><small>'+e.price+'</small></div></div></div>';
+  }).join('');
+  render('전기차 충전소 찾기',
+   '<div class="step">STEP 2 · 탐색 결과</div>'
+  +'<h2 class="q">여기가 제일 가까워요!<br>지도로 보여드릴까요?</h2>'
+  +'<div class="mapbox"><span class="map-tag">컨셉 지도 · 실제 지도 아님</span>'
+  +'<svg viewBox="0 0 340 250" aria-label="내 위치와 충전소 위치 컨셉 지도">'
+  +'<rect width="340" height="250" fill="#e9f0e6"/>'
+  +'<path d="M0 168 H340" stroke="#fff" stroke-width="26"/><path d="M0 168 H340" stroke="#cfd8c8" stroke-width="2" stroke-dasharray="10 8"/>'
+  +'<path d="M118 0 V250" stroke="#fff" stroke-width="18"/><path d="M248 0 V250" stroke="#fff" stroke-width="14"/>'
+  +'<path d="M0 66 H340" stroke="#fff" stroke-width="12"/>'
+  +'<text x="14" y="158" font-size="11" fill="#7a8a72" font-weight="700">테헤란로</text>'
+  +'<text x="126" y="24" font-size="11" fill="#7a8a72" font-weight="700">논현로</text>'
+  +'<circle cx="118" cy="168" r="26" fill="rgba(28,95,168,.14)"/>'
+  +'<circle cx="118" cy="168" r="8" fill="#1c5fa8" stroke="#fff" stroke-width="3"/>'
+  +'<text x="118" y="212" font-size="12" fill="#1c5fa8" font-weight="800" text-anchor="middle">내 위치 · 역삼역</text>'
+  +'<circle cx="248" cy="96" r="13" fill="#0d9b6e" stroke="#fff" stroke-width="3"/>'
+  +'<text x="248" y="101" font-size="12" fill="#fff" font-weight="800" text-anchor="middle">⚡</text>'
+  +'<text x="248" y="78" font-size="12" fill="#0b3b2e" font-weight="800" text-anchor="middle">강남파이낸스센터</text>'
+  +'<circle cx="196" cy="66" r="10" fill="#ffb224" stroke="#fff" stroke-width="3"/>'
+  +'<text x="196" y="48" font-size="11" fill="#7a5a00" font-weight="700" text-anchor="middle">GS타워</text>'
+  +'</svg></div>'
+  +'<div class="map-btns">'
+  +'<a class="naver" href="https://map.naver.com/p/search/%EA%B0%95%EB%82%A8%ED%8C%8C%EC%9D%B4%EB%82%B8%EC%8A%A4%EC%84%BC%ED%84%B0%20%EC%A0%84%EA%B8%B0%EC%B0%A8%20%EC%B6%A9%EC%A0%84%EC%86%8C" target="_blank" rel="noopener">네이버지도<small>열기</small></a>'
+  +'<a class="tmap" href="https://www.tmap.co.kr/" target="_blank" rel="noopener">T맵<small>열기</small></a>'
+  +'<a class="kakao" href="https://map.kakao.com/?q=%EA%B0%95%EB%82%A8%ED%8C%8C%EC%9D%B4%EB%82%B8%EC%8A%A4%EC%84%BC%ED%84%B0%20%EC%A0%84%EA%B8%B0%EC%B0%A8%20%EC%B6%A9%EC%A0%84%EC%86%8C" target="_blank" rel="noopener">카카오맵<small>열기</small></a>'
+  +'</div>'
+  +cards
+  +'<p class="src-note">충전소 정보: 역삼역 인근 공개 자료 확인분(기준일 미표기 포함). 실제 충전 가능 여부·요금은 운영사 앱에서 확인하세요. 실서비스에서는 한국환경공단 충전소 정보 API로 대체해요.</p>'
+  +weeklyCard()
+  +'<button class="again ghost" onclick="restart()">유종 다시 고르기</button>',true);
+}
+function restart(){ navStack=[showEntry]; showFuelSelect(); }
+
+showEntry();
+</script>
+</body>
+</html>
