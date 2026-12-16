@@ -179,9 +179,30 @@ pre code{background:none;border:0;color:inherit;padding:0}
 @media(max-width:560px){.bar-row{grid-template-columns:104px 1fr 74px}}
 .warnbox{border:1px solid var(--amber);border-radius:14px;padding:13px 15px;font-size:13px;line-height:1.65;color:var(--sub);margin-top:12px}
 .warnbox b{color:var(--ink)}
+/* 지도로 보기 */
+.map-open{width:100%;margin-top:12px;border:1px solid #cdeadd;background:#eefaf4;color:#0b7a58;
+  font-weight:800;font-size:14px;padding:12px;border-radius:14px}
+.map-open:active{background:#dff5ec}
+/* 기본: 예시 앱 화면만 풀프레임 (?doc=1 일 때만 설명 레이아웃) */
+body:not(.doc){background:#f4f7f9;padding-bottom:0}
+body:not(.doc) .wrap{max-width:none;padding:0}
+body:not(.doc) .topbar,body:not(.doc) .scenarios,body:not(.doc) .hint,body:not(.doc) .design{display:none!important}
+body:not(.doc) .layout{display:block}
+body:not(.doc) .phone{width:100%;margin:0;background:transparent;border-radius:0;padding:0;box-shadow:none}
+body:not(.doc) .screen{border-radius:0;height:100dvh;max-height:none}
+body:not(.doc) .notch{display:none}
+body:not(.doc) .appbar{width:100%;max-width:560px;margin:0 auto;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 18px 10px}
+body:not(.doc) .body{width:100%;max-width:560px;margin:0 auto;
+  padding-bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body:not(.doc) .toast{left:50%;right:auto;width:min(524px,calc(100% - 36px));
+  transform:translate(-50%,8px);
+  bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body:not(.doc) .toast.show{transform:translate(-50%,0)}
 </style>
 </head>
 <body data-tab="concept">
+<script>if(new URLSearchParams(location.search).get('doc')==='1')document.body.classList.add('doc');</script>
 <div class="wrap">
   <div class="topbar">
     <div>
@@ -218,7 +239,9 @@ pre code{background:none;border:0;color:inherit;padding:0}
         </div>
       </div>
       <p class="hint"><b>눌러보는 법:</b> 배너나 마이페이지 메뉴에서 진입 → 유종 선택 → 탐색 → 거리순/가격순 토글.
+        리스트 항목의 <b>지도로 보기</b>를 누르면 내 위치·주유소 지도와 네이버지도/T맵/카카오맵 길찾기 버튼이 뜨네.
         시나리오 ②·③은 반경 5km에 결과가 없을 때의 확장 탐색(5~50km)과 이동 중 알림 제안을 보여주네.
+        이 설명 레이아웃은 <b>?doc=1</b> 파라미터가 있을 때만 보이고, 기본은 앱 화면만 풀프레임이네.
         가격은 오피넷 공시 확인분(2026-12-12~16)이고, 확인 못 한 항목은 <b>예시 데이터</b>로 표시했네.</p>
     </section>
 
@@ -232,7 +255,7 @@ pre code{background:none;border:0;color:inherit;padding:0}
         <div class="flow">
           <span>배너 / 마이페이지 진입</span><i>→</i><span>유종 선택</span><i>→</i>
           <span>반경 5km 탐색</span><i>→</i><span>거리순·가격순 결과</span><i>→</i>
-          <span>매주 알림 ON/OFF</span>
+          <span>지도로 보기 → 지도 앱 길찾기</span><i>→</i><span>매주 알림 ON/OFF</span>
         </div>
         <ul style="margin-top:12px">
           <li>결과 없음 → <b>5~50km 확장 탐색</b> 자동 전환, 그래도 없으면 <b>이동 중 발견 알림</b> 제안</li>
@@ -289,7 +312,7 @@ pre code{background:none;border:0;color:inherit;padding:0}
         <p><a href="https://www.data.go.kr/data/15013115/standard.do" target="_blank" rel="noopener">한국환경공단_전기자동차 충전소 정보</a> · <b>무료</b> · 위치·충전기 타입·상태정보 실시간 · 개발계정 트래픽 <b>1,000회</b>, 운영계정은 활용사례 등록 시 증설 신청 가능</p>
         <ul>
           <li>충전소도 격자 캐싱 공유, 상태정보만 짧은 TTL</li>
-          <li>지도 열기는 딥링크: 네이버지도 / T맵 / 카카오맵 (목적지 좌표·이름 전달)</li>
+          <li>지도 열기는 딥링크: 네이버지도 / T맵 / 카카오맵 (목적지 좌표·이름 전달). T맵은 키 없이 여는 웹 길찾기 주소가 없어 앱 스킴(<code>tmap://route?goalname=&amp;goalx=&amp;goaly=</code>)을 쓰고, 좌표는 오피넷 응답(GIS_X/Y_COOR 변환)으로 채우네. 컨셉 화면은 좌표 미확인이라 목적지명만 전달하네</li>
           <li>이용제한(입주민·관계자 전용) 충전소는 기본 제외하거나 표시를 구분해야 하네</li>
         </ul>
       </div>
@@ -418,7 +441,7 @@ function showSearching(phase){
 }
 
 /* 2-1. 결과 */
-function stationCard(s,nearest,cheapest){
+function stationCard(s,nearest,cheapest,idx,expanded,hideMap){
   var price = fuel==='gas'? s.gas : s.diesel;
   var badges='';
   if(s===nearest && s===cheapest) badges+='<span class="badge near">여기가 제일 가까워요! 게다가 제일 저렴해요</span> ';
@@ -431,7 +454,9 @@ function stationCard(s,nearest,cheapest){
   return '<div class="station'+best+'">'+badges
     +'<div class="row"><div><h3>'+s.name+'</h3><div class="addr">'+s.addr+'</div></div>'
     +'<div class="price"><b>'+price.toLocaleString()+'원</b><small>'+FUEL_LABEL[fuel]+' · 리터당 · '+s.date+'</small></div></div>'
-    +'<div class="meta">'+tags+'</div></div>';
+    +'<div class="meta">'+tags+'</div>'
+    +(hideMap?'':'<button class="map-open" onclick="showStationMap('+idx+','+!!expanded+')">🗺️ 지도로 보기</button>')
+    +'</div>';
 }
 function showResults(expanded){
   var list=(expanded?EXPANDED:STATIONS).slice();
@@ -446,7 +471,7 @@ function showResults(expanded){
    head
   +'<div class="sortbar"><button class="'+(sortMode==='dist'?'on':'')+'" onclick="setSort(\'dist\','+expanded+')">거리순</button>'
   +'<button class="'+(sortMode==='price'?'on':'')+'" onclick="setSort(\'price\','+expanded+')">가격순</button></div>'
-  +list.map(function(s){return stationCard(s,nearest,cheapest)}).join('')
+  +list.map(function(s){return stationCard(s,nearest,cheapest,(expanded?EXPANDED:STATIONS).indexOf(s),expanded)}).join('')
   +'<p class="src-note">가격 출처: 한국석유공사 오피넷 공시(2026-12-12~16 확인분). 실제 판매가와 다를 수 있어요.'
   +(expanded?' 확장 탐색 결과는 배지 시연용 예시 데이터예요.':' 예시 데이터로 표시된 항목은 가격을 확인하지 못했어요.')+'</p>'
   +weeklyCard()
@@ -488,7 +513,8 @@ function showEvResult(){
     return '<div class="station'+(i===0?' best':'')+'">'
       +(i===0?'<span class="badge near">여기가 제일 가까워요!</span>':'')
       +'<div class="row"><div><h3>'+e.name+'</h3><div class="addr">'+e.type+' · '+e.avail+'</div></div>'
-      +'<div class="price"><b>'+fmtDist(e.dist)+'</b><small>'+e.price+'</small></div></div></div>';
+      +'<div class="price"><b>'+fmtDist(e.dist)+'</b><small>'+e.price+'</small></div></div>'
+      +'<button class="map-open" onclick="showEvMap('+i+')">🗺️ 지도로 보기</button></div>';
   }).join('');
   render('전기차 충전소 찾기',
    '<div class="step">STEP 2 · 탐색 결과</div>'
@@ -512,13 +538,80 @@ function showEvResult(){
   +'</svg></div>'
   +'<div class="map-btns">'
   +'<a class="naver" href="https://map.naver.com/p/search/%EA%B0%95%EB%82%A8%ED%8C%8C%EC%9D%B4%EB%82%B8%EC%8A%A4%EC%84%BC%ED%84%B0%20%EC%A0%84%EA%B8%B0%EC%B0%A8%20%EC%B6%A9%EC%A0%84%EC%86%8C" target="_blank" rel="noopener">네이버지도<small>열기</small></a>'
-  +'<a class="tmap" href="https://www.tmap.co.kr/" target="_blank" rel="noopener">T맵<small>열기</small></a>'
+  +'<a class="tmap" href="tmap://route?goalname=%EA%B0%95%EB%82%A8%ED%8C%8C%EC%9D%B4%EB%82%B8%EC%8A%A4%EC%84%BC%ED%84%B0&amp;rGoName=%EA%B0%95%EB%82%A8%ED%8C%8C%EC%9D%B4%EB%82%B8%EC%8A%A4%EC%84%BC%ED%84%B0">T맵<small>길찾기 열기</small></a>'
   +'<a class="kakao" href="https://map.kakao.com/?q=%EA%B0%95%EB%82%A8%ED%8C%8C%EC%9D%B4%EB%82%B8%EC%8A%A4%EC%84%BC%ED%84%B0%20%EC%A0%84%EA%B8%B0%EC%B0%A8%20%EC%B6%A9%EC%A0%84%EC%86%8C" target="_blank" rel="noopener">카카오맵<small>열기</small></a>'
   +'</div>'
   +cards
   +'<p class="src-note">충전소 정보: 역삼역 인근 공개 자료 확인분(기준일 미표기 포함). 실제 충전 가능 여부·요금은 운영사 앱에서 확인하세요. 실서비스에서는 한국환경공단 충전소 정보 API로 대체해요.</p>'
   +weeklyCard()
   +'<button class="again ghost" onclick="restart()">유종 다시 고르기</button>',true);
+}
+/* 지도로 보기 — 내 위치 + 목적지, 지도 앱 길찾기 */
+function mapBtns(query,name){
+  var q=encodeURIComponent(query), n=encodeURIComponent(name||query);
+  /* T맵은 키 없이 여는 웹 길찾기 주소가 없어 앱 스킴으로 목적지명을 전달하네.
+     실서비스에서는 오피넷 응답 좌표로 goalx/goaly(경도/위도)까지 채우면 되네. */
+  return '<div class="map-btns">'
+  +'<a class="naver" href="https://map.naver.com/p/search/'+q+'" target="_blank" rel="noopener">네이버지도<small>길찾기 열기</small></a>'
+  +'<a class="tmap" href="tmap://route?goalname='+n+'&amp;rGoName='+n+'">T맵<small>길찾기 열기</small></a>'
+  +'<a class="kakao" href="https://map.kakao.com/?q='+q+'" target="_blank" rel="noopener">카카오맵<small>길찾기 열기</small></a>'
+  +'</div>';
+}
+function conceptMap(label,dist,seed,icon){
+  var angles=[-52,-18,-84,14,-36,28,-64,4];
+  var a=angles[seed%angles.length]*Math.PI/180;
+  var r=46+Math.min(82,dist/38);
+  var mx=104,my=188;
+  var px=Math.max(38,Math.min(302,mx+Math.cos(a)*r));
+  var py=Math.max(44,Math.min(206,my+Math.sin(a)*r));
+  var short=label.length>14?label.slice(0,14)+'…':label;
+  return '<div class="mapbox"><span class="map-tag">컨셉 지도 · 실제 지도 아님</span>'
+  +'<svg viewBox="0 0 340 250" aria-label="내 위치와 목적지 위치 컨셉 지도">'
+  +'<rect width="340" height="250" fill="#e9f0e6"/>'
+  +'<path d="M0 188 H340" stroke="#fff" stroke-width="26"/><path d="M0 188 H340" stroke="#cfd8c8" stroke-width="2" stroke-dasharray="10 8"/>'
+  +'<path d="M104 0 V250" stroke="#fff" stroke-width="18"/><path d="M248 0 V250" stroke="#fff" stroke-width="14"/>'
+  +'<path d="M0 66 H340" stroke="#fff" stroke-width="12"/>'
+  +'<text x="14" y="178" font-size="11" fill="#7a8a72" font-weight="700">테헤란로</text>'
+  +'<text x="112" y="24" font-size="11" fill="#7a8a72" font-weight="700">논현로</text>'
+  +'<line x1="'+mx+'" y1="'+my+'" x2="'+px+'" y2="'+py+'" stroke="#0d9b6e" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>'
+  +'<circle cx="'+mx+'" cy="'+my+'" r="26" fill="rgba(28,95,168,.14)"/>'
+  +'<circle cx="'+mx+'" cy="'+my+'" r="8" fill="#1c5fa8" stroke="#fff" stroke-width="3"/>'
+  +'<text x="'+mx+'" y="'+(my+30)+'" font-size="12" fill="#1c5fa8" font-weight="800" text-anchor="middle">내 위치 · 역삼역</text>'
+  +'<circle cx="'+px+'" cy="'+py+'" r="14" fill="#0d9b6e" stroke="#fff" stroke-width="3"/>'
+  +'<text x="'+px+'" y="'+(py+4)+'" font-size="12" text-anchor="middle">'+icon+'</text>'
+  +'<text x="'+px+'" y="'+(py-22)+'" font-size="12" fill="#0b3b2e" font-weight="800" text-anchor="middle">'+short+'</text>'
+  +'<text x="'+((mx+px)/2)+'" y="'+((my+py)/2-8)+'" font-size="11.5" fill="#0b7a58" font-weight="800" text-anchor="middle">'+fmtDist(dist)+'</text>'
+  +'</svg></div>';
+}
+function showStationMap(idx,expanded){
+  var src=expanded?EXPANDED:STATIONS, s=src[idx];
+  var nearest=src.reduce(function(a,b){return a.dist<b.dist?a:b});
+  var cheapest=src.reduce(function(a,b){return (fuel==='gas'?a.gas:a.diesel)<(fuel==='gas'?b.gas:b.diesel)?a:b});
+  push(function(){showResults(expanded)});
+  render('지도로 보기',
+   '<div class="step">지도 · 길찾기</div>'
+  +'<h2 class="q">내 위치에서<br>'+fmtDist(s.dist)+' 거리에 있어요</h2>'
+  +conceptMap(s.name,s.dist,idx,'⛽')
+  +mapBtns(s.name+' '+s.addr,s.name)
+  +stationCard(s,nearest,cheapest,idx,expanded,true)
+  +'<p class="src-note">지도 앱 버튼을 누르면 해당 주유소를 검색한 화면이 열려요. 실제 길찾기는 지도 앱에서 시작하세요.'
+  +(s.sample?' 이 항목은 예시 데이터라 지도 앱에서 같은 이름이 안 나올 수 있어요.':'')+'</p>'
+  +'<button class="again ghost" onclick="goBack()">리스트로 돌아가기</button>',true);
+}
+function showEvMap(idx){
+  var e=EVS[idx];
+  push(showEvResult);
+  render('지도로 보기',
+   '<div class="step">지도 · 길찾기</div>'
+  +'<h2 class="q">내 위치에서<br>'+fmtDist(e.dist)+' 거리에 있어요</h2>'
+  +conceptMap(e.name,e.dist,idx,'⚡')
+  +mapBtns(e.name+' 전기차 충전소',e.name)
+  +'<div class="station'+(idx===0?' best':'')+'">'
+  +(idx===0?'<span class="badge near">여기가 제일 가까워요!</span>':'')
+  +'<div class="row"><div><h3>'+e.name+'</h3><div class="addr">'+e.type+' · '+e.avail+'</div></div>'
+  +'<div class="price"><b>'+fmtDist(e.dist)+'</b><small>'+e.price+'</small></div></div></div>'
+  +'<p class="src-note">지도 앱 버튼을 누르면 해당 충전소를 검색한 화면이 열려요. 실제 길찾기는 지도 앱에서 시작하세요.</p>'
+  +'<button class="again ghost" onclick="goBack()">리스트로 돌아가기</button>',true);
 }
 function restart(){ navStack=[showEntry]; showFuelSelect(); }
 
